@@ -348,20 +348,23 @@ const AppSidebar: React.FC = () => {
                 <button
                   type="button"
                   onClick={openPasswordModal}
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-white focus:outline-none bg-brand-color cursor-pointer"
+                  className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-white focus:outline-none bg-brand-color cursor-pointer"
                   aria-expanded={showUserPopup}
                 >
                   {username?.charAt(0) ?? profile?.username?.charAt(0)}
                 </button>
                 {!collapsed && (
                   <div
-                    className="ml-2 cursor-pointer"
+                    className="ml-1 min-w-0 flex-1 cursor-pointer"
                     onClick={toggleUserPopup}
                     role="button"
                     tabIndex={0}
                     aria-label="User info"
                   >
-                    <p className="text-sm font-medium truncate leading-none">
+                    <p
+                      className="text-sm font-medium truncate leading-tight max-w-[140px]"
+                      title={username ?? profile?.username}
+                    >
                       {username ?? profile?.username}
                     </p>
                     <p className="text-xs mt-1 flex items-center">

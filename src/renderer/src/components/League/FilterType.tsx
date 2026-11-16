@@ -32,7 +32,7 @@ const FilterType = () => {
       <div className="relative flex-shrink-0 ml-2">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-border-default rounded  text-sm hover:border-[#C0443C] focus:outline-none focus:border-[#C0443C] transition-colors duration-200 whitespace-nowrap"
+          className="flex items-center gap-2 px-3 py-1.5 bg-white border border-border-default rounded  text-sm hover:border-[#095200] focus:outline-none focus:border-[#095200] transition-colors duration-200 whitespace-nowrap"
         >
           <span className="whitespace-nowrap">{selectedOption?.label}</span>
           <svg

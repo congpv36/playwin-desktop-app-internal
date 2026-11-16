@@ -18,9 +18,8 @@ module.exports = {
     },
     extend: {
       colors: {
-        // PlayWin Internal theme (do gach diu). Brand accent khác app chính (xanh lá)
-        'brand-color': '#C0443C',
-        'layout-color': '#EEEAE9',
+        'brand-color': '#095200',
+        'layout-color': '#e8e8e8',
         'color-hover': '#22262F',
 
         'blue-color': '#155EEF',
@@ -33,10 +32,10 @@ module.exports = {
         'primary-color': 'var(--primary-color)',
         'secondary-color': 'var(--secondary-color)',
         hover: {
-          default: '#E5DDDB'
+          default: '#DDE5DC'
         },
         border: {
-          default: '#D8CDCB'
+          default: '#CDD7CC'
         },
         text: {
           default: '#181D27'

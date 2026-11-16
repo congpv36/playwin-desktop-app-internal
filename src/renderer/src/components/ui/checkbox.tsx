@@ -10,8 +10,8 @@ const Checkbox = React.forwardRef<
 >(({ className, ...props }, ref) => {
   const theme = 'green'
   const themeClasses = {
-    blue: 'data-[state=checked]:bg-[#C0443C]',
-    green: 'data-[state=checked]:bg-[#C0443C]',
+    blue: 'data-[state=checked]:bg-[#095200]',
+    green: 'data-[state=checked]:bg-[#095200]',
     purple: 'data-[state=checked]:bg-[#7F56D9]'
   }
 

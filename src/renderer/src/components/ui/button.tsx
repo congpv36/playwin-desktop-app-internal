@@ -6,7 +6,7 @@ const cn = (...classes: (string | undefined)[]) => classes.filter(Boolean).join(
 
 export const getThemeClass = (mode: 'bg' | 'text' | 'hover' = 'bg') => {
   if (mode === 'bg') {
-    return 'bg-[#C0443C]'
+    return 'bg-[#095200]'
   } else if (mode === 'hover') {
     return 'hover:bg-[#9A3530]'
   } else {
@@ -75,19 +75,19 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     // Manually determine theme class based on variant and theme
     if (variant === 'default') {
-      themeClass = 'bg-[#C0443C] text-white hover:bg-[#C0443C]/90'
+      themeClass = 'bg-[#095200] text-white hover:bg-[#095200]/90'
     } else if (variant === 'outline') {
-      themeClass = 'border border-[#C0443C] text-[#C0443C] hover:bg-[#C0443C]/10'
+      themeClass = 'border border-[#095200] text-[#095200] hover:bg-[#095200]/10'
     } else if (variant === 'secondary') {
-      themeClass = 'bg-[#FBE9E7] text-[#C0443C] hover:bg-[#FBE9E7]/80'
+      themeClass = 'bg-[#E5F8E2] text-[#095200] hover:bg-[#E5F8E2]/80'
     } else if (variant === 'ghost') {
-      themeClass = 'text-[#C0443C] hover:bg-[#C0443C]/10'
+      themeClass = 'text-[#095200] hover:bg-[#095200]/10'
     } else if (variant === 'link') {
-      themeClass = 'text-[#C0443C] underline-offset-4 hover:underline'
+      themeClass = 'text-[#095200] underline-offset-4 hover:underline'
     } else if (variant === 'destructive') {
       themeClass = 'bg-red-500 text-white hover:bg-red-500/90'
     } else if (variant === 'borderless') {
-      themeClass = 'text-[#C0443C] hover:bg-[#C0443C]/5'
+      themeClass = 'text-[#095200] hover:bg-[#095200]/5'
     } else if (variant === 'bordered-white') {
       // Button có viền màu xám, chữ màu trắng
       themeClass = 'border'

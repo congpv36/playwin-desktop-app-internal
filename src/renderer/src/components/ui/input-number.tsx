@@ -43,8 +43,8 @@ const InputNumber = React.forwardRef<HTMLInputElement, InputNumberProps>(
     const theme = 'green'
 
     const themeClasses = {
-      blue: 'focus-within:ring-[#C0443C] focus-within:border-[#C0443C]',
-      green: 'focus-within:ring-[#C0443C] focus-within:border-[#C0443C]',
+      blue: 'focus-within:ring-[#095200] focus-within:border-[#095200]',
+      green: 'focus-within:ring-[#095200] focus-within:border-[#095200]',
       purple: 'focus-within:ring-[#7F56D9] focus-within:border-[#7F56D9]'
     }
 

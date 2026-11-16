@@ -17,8 +17,8 @@ const RadioGroupItem = React.forwardRef<
 >(({ className, ...props }, ref) => {
   const theme = 'green'
   const themeClasses = {
-    blue: 'data-[state=checked]:border-[#C0443C] data-[state=checked]:text-[#C0443C]',
-    green: 'data-[state=checked]:border-[#C0443C] data-[state=checked]:text-[#C0443C]',
+    blue: 'data-[state=checked]:border-[#095200] data-[state=checked]:text-[#095200]',
+    green: 'data-[state=checked]:border-[#095200] data-[state=checked]:text-[#095200]',
     purple: 'data-[state=checked]:border-[#7F56D9] data-[state=checked]:text-[#7F56D9]'
   }
 

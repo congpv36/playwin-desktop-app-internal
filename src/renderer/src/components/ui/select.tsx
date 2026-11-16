@@ -16,8 +16,8 @@ const SelectTrigger = React.forwardRef<
 >(({ className, children, ...props }, ref) => {
   const theme = 'green'
   const themeClasses = {
-    blue: 'focus:border-[#C0443C] focus:ring-[#C0443C]',
-    green: 'focus:border-[#C0443C] focus:ring-[#C0443C]',
+    blue: 'focus:border-[#095200] focus:ring-[#095200]',
+    green: 'focus:border-[#095200] focus:ring-[#095200]',
     purple: 'focus:border-[#7F56D9] focus:ring-[#7F56D9]'
   }
 
@@ -120,8 +120,8 @@ const SelectItem = React.forwardRef<
 >(({ className, children, ...props }, ref) => {
   const theme = 'green'
   const themeClasses = {
-    blue: 'focus:bg-[#FDF3F2] focus:text-[#C0443C]',
-    green: 'focus:bg-[#FDF3F2] focus:text-[#C0443C]',
+    blue: 'focus:bg-[#F2FBF1] focus:text-[#095200]',
+    green: 'focus:bg-[#F2FBF1] focus:text-[#095200]',
     purple: 'focus:bg-[#F5F3FF] focus:text-[#7F56D9]'
   }
 

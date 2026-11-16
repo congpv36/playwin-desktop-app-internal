@@ -14,8 +14,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, error, button, ...props }, ref) => {
     const theme = 'green'
     const themeClasses = {
-      blue: 'focus:border-[#C0443C] focus:ring-[#C0443C]',
-      green: 'focus:border-[#C0443C] focus:ring-[#C0443C]',
+      blue: 'focus:border-[#095200] focus:ring-[#095200]',
+      green: 'focus:border-[#095200] focus:ring-[#095200]',
       purple: 'focus:border-[#7F56D9] focus:ring-[#7F56D9]'
     }
 
@@ -45,7 +45,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
               disabled={props.disabled}
               type="button"
               className={cn(
-                'border-l py-[5px] pl-4 text-sm font-semibold text-[#C0443C]',
+                'border-l py-[5px] pl-4 text-sm font-semibold text-[#095200]',
                 props.disabled ? 'opacity-50 cursor-not-allowed' : ''
               )}
               onClick={button.onClick}
