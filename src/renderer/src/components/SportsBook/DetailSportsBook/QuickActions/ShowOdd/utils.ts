@@ -27,6 +27,7 @@ export function flattenData(data: LeagueEntry[]): FlatRow[] {
       stat: entry.stat,
       markets: entry.markets.map((market, mi) => ({
         mi,
+        market: market.market,
         match: market.match,
         firstHalf: market.firstHalf
       }))

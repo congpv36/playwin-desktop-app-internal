@@ -3,6 +3,11 @@ import { FH, FT, GAME_TYPES, SPREAD, TOTAL } from '@shared/common/constants'
 // API host is shared by the white-label frontend (see fishbet88.com/Scripts/settings/env.prod.js -> apiHost)
 export const API_HOST_FISHBET88 = 'https://api2.linkv2.com'
 
+export const MAINTENANCE_CHECK_URL_FISHBET88 =
+  'https://maintcheck.linkv2.com/MainApiStatus/systemstatus'
+
+export const MAINTENANCE_STATUS_FISHBET88 = 1
+
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36'
 
@@ -30,6 +35,13 @@ export const buildHeadersApi = (account: HeaderAccount, accessToken?: string) =>
   'Access-Control-Allow-Origin': '*',
   'Sec-Fetch-Dest': 'empty',
   ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
+})
+
+export const buildHeadersMaintenance = (account: HeaderAccount) => ({
+  ...buildBaseHeaders(account),
+  Accept: '*/*',
+  Pragma: 'no-cache',
+  'Sec-Fetch-Dest': 'empty'
 })
 
 export const buildHeadersCaptcha = (account: HeaderAccount) => ({

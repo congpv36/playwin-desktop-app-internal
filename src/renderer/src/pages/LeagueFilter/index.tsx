@@ -7,7 +7,7 @@ import FilterType from '@renderer/components/League/FilterType'
 import FooterLeagueFilter from '@renderer/components/League/FooterLeagueFilter'
 import ListLeague_Add from '@renderer/components/League/ListLeague_Add'
 import { Button } from '@renderer/components/ui/button'
-import { LeagueFilterContext } from '@renderer/context/LeagueFilterContext'
+import { DEFAULT_BET_TYPE_CONFIG, LeagueFilterContext } from '@renderer/context/LeagueFilterContext'
 
 export default function LeagueFilter() {
   const { t } = useTranslation('layout')
@@ -26,6 +26,7 @@ export default function LeagueFilter() {
   }
   const { blockMajorLeague, setBlockMajorLeague, allowMajorLeague, setAllowMajorLeague } =
     context.actionCheckBoxMajorLeague
+  const { betTypeConfig, setBetTypeConfig } = context.betType
   const [showSaveSuccess, setShowSaveSuccess] = useState(false)
   const [messageSuccess, setMessageSuccess] = useState<string | null>(null)
   const reset = () => {
@@ -33,6 +34,7 @@ export default function LeagueFilter() {
 
     setBlockMajorLeague(0)
     setAllowMajorLeague(0)
+    setBetTypeConfig(DEFAULT_BET_TYPE_CONFIG)
 
     context.tableData.setListBlockLeagueTable([])
     context.tableData.setListAllowLeagueTable([])
@@ -50,7 +52,8 @@ export default function LeagueFilter() {
       blockMajorLeague,
       allowMajorLeague,
       listAllowLeagueTable,
-      listBlockLeagueTable
+      listBlockLeagueTable,
+      betTypeConfig
     })
     setShowSaveSuccess(true)
     setMessageSuccess(t('save_successful'))

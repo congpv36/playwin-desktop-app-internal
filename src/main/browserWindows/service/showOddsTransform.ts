@@ -1,3 +1,4 @@
+import { MARKET_TYPES } from '@shared/common/constants'
 import {
   DataCrawlType,
   ShowOddsLeagueEntry,
@@ -26,8 +27,8 @@ function transformRawData(rawData: DataCrawlType[]): {
     time: string
     score: string
     stat: string
-    eventOrder: number[]
-    eventMap: Map<number, DataCrawlType[]>
+    eventOrder: string[]
+    eventMap: Map<string, { market: string; rows: DataCrawlType[] }>
   }
   const leagueOrder: string[] = []
   const leagueMap = new Map<string, { matchOrder: string[]; matchMap: Map<string, MatchData> }>()
@@ -61,11 +62,13 @@ function transformRawData(rawData: DataCrawlType[]): {
     matchData.time = row.time
     matchData.score = row.score
     matchData.stat = row.stat
-    if (!matchData.eventMap.has(row.idEvent)) {
-      matchData.eventMap.set(row.idEvent, [])
-      matchData.eventOrder.push(row.idEvent)
+    const market = row.market || MARKET_TYPES.MAIN
+    const eventKey = `${row.idEvent}__${market}`
+    if (!matchData.eventMap.has(eventKey)) {
+      matchData.eventMap.set(eventKey, { market, rows: [] })
+      matchData.eventOrder.push(eventKey)
     }
-    matchData.eventMap.get(row.idEvent)!.push(row)
+    matchData.eventMap.get(eventKey)!.rows.push(row)
   }
 
   const entries: ShowOddsLeagueEntry[] = []
@@ -79,8 +82,8 @@ function transformRawData(rawData: DataCrawlType[]): {
       const markets: ShowOddsMarketRow[] = []
       let mi = 0
 
-      for (const eventId of eventOrder) {
-        const rows = eventMap.get(eventId)!
+      for (const eventKey of eventOrder) {
+        const { market: marketName, rows } = eventMap.get(eventKey)!
 
         const hdpMatchRows = rows.filter((r) => r.type === 'HDP' && r.number === 0)
         const ouMatchRows = rows.filter((r) => r.type === 'OU' && r.number === 0)
@@ -103,11 +106,14 @@ function transformRawData(rawData: DataCrawlType[]): {
           const hdpHalf = hdpHalfRows[lineIdx] ?? null
           const ouHalf = ouHalfRows[lineIdx] ?? null
 
-          positionMap.set(eventId, { li, mi })
+          for (const r of [hdpMatch, ouMatch, hdpHalf, ouHalf]) {
+            if (r) positionMap.set(r.id, { li, mi })
+          }
 
           const anyRow = hdpMatch ?? ouMatch ?? hdpHalfRows[0] ?? ouHalfRows[0]!
 
           const market: ShowOddsMarketRow = {
+            market: marketName,
             match: {
               hdp: hdpMatch
                 ? {
@@ -178,7 +184,7 @@ export function processShowOdds(rawData: DataCrawlType[], platform: string): Sho
   for (const row of rawData) {
     const prev = prevRaw.get(row.id)
     if (prev) {
-      const pos = prevPositionMap.get(row.idEvent)
+      const pos = prevPositionMap.get(row.id)
       if (pos) {
         const prefix = row.type.toLowerCase() as 'hdp' | 'ou'
         if (prev.home_over !== row.home_over) {

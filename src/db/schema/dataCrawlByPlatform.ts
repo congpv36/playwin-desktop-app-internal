@@ -5,6 +5,8 @@ const dataCrawlByPlatformSchema = `
 
         platform TEXT,
 
+        market TEXT NOT NULL,
+
         idLeague INTEGER NOT NULL,
         uuidLeague TEXT,
         nameLeague TEXT NOT NULL,

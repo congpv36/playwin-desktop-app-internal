@@ -9,7 +9,7 @@ import { SettingSchemaType } from '@db/schema/setting'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import WebSocket from 'ws'
 
-import { GAME_TYPES } from '@shared/common/constants'
+import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
 import { AccountType } from '@shared/common/types'
 import { OPTIONS_PROXY, STATUS_ACCOUNT, STATUS_LOGIN } from '@shared/main/constants'
 
@@ -20,6 +20,10 @@ import {
   logAndTriggerRelogin,
   updateAccountAndNotify
 } from '@/worker/lib/exitAccountWithLog'
+import {
+  getLeagueFilterBlockMessage,
+  watchLeagueFilterChange
+} from '@/worker/lib/filterRecordsByMarket'
 import { isProxyConfigValid } from '@/worker/lib/isProxyConfigValid'
 import { PLATFORM } from '@/worker/platform/platform.config'
 import { getBalanceViva88bet } from '@/worker/platform/Viva88/actions/getBalance'
@@ -32,6 +36,17 @@ let gameType: string | null = null
 
 const port = parentPort as MessagePort
 if (!port) throw new Error('IllegalState')
+
+watchLeagueFilterChange(() => {
+  clearTable(PLATFORM.VIVA88BET)
+  port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.VIVA88BET })
+  if (ws?.readyState === WebSocket.CONNECTING) {
+    const connectingWs = ws
+    connectingWs.once('open', () => connectingWs.close())
+    return
+  }
+  ws?.close()
+})
 
 port.on('message', (account: AccountType) => {
   startTimer(account)
@@ -75,6 +90,19 @@ const handleCrawlData = async (account: AccountType) => {
       clearTable(PLATFORM.VIVA88BET)
       continue
     }
+
+    const leagueFilterBlockMessage = getLeagueFilterBlockMessage([
+      MARKET_TYPES.MAIN,
+      MARKET_TYPES.BOOKING
+    ])
+    if (leagueFilterBlockMessage) {
+      await logAndNotify(port, checkAccount, leagueFilterBlockMessage)
+      clearTable(PLATFORM.VIVA88BET)
+      port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.VIVA88BET })
+      await setTimeout(2000)
+      continue
+    }
+
     initializeWebSocket(checkAccount)
     return
   }
@@ -195,6 +223,11 @@ async function initializeWebSocket(account: AccountType) {
     if (!dataAccount) {
       ws?.close()
       process.exit(0)
+    }
+
+    if (getLeagueFilterBlockMessage([MARKET_TYPES.MAIN, MARKET_TYPES.BOOKING])) {
+      ws?.close()
+      return
     }
 
     if (data.startsWith('42')) {

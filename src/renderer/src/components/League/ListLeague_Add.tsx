@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { v4 as uuidv4 } from 'uuid'
 
@@ -11,23 +11,30 @@ import { Button } from '../ui/button'
 const ListLeague_Add = () => {
   const context = useContext(LeagueFilterContext)
   const { t } = useTranslation(['main', 'layout'])
-  if (!context) return null
-
-  const { leagues } = context.listLeague
-  const { filterType } = context.filterType
-  const {
-    listBlockLeagueTable,
-    setListBlockLeagueTable,
-    listAllowLeagueTable,
-    setListAllowLeagueTable
-  } = context.tableData
 
   const [selectedLeagues, setSelectedLeagues] = useState<number[]>([])
   const [lastSelectedIndex, setLastSelectedIndex] = useState<number | null>(null)
   const [searchBuffer, setSearchBuffer] = useState<string>('')
   const [currentSearchIndex, setCurrentSearchIndex] = useState<number>(0)
+  const [searchText, setSearchText] = useState<string>('')
   const containerRef = useRef<HTMLDivElement>(null)
   const itemRefs = useRef<Record<number, HTMLParagraphElement | null>>({})
+
+  const allLeagues = context?.listLeague.leagues ?? []
+  const filterKey = context?.filterType.filterType === 'Block' ? 'Block' : 'Allow'
+  const isAllLeagueChecked = Boolean(context?.betType.betTypeConfig[filterKey]?.isBetDefault)
+
+  const leagues = useMemo(() => {
+    const keyword = searchText.trim().toLowerCase()
+    if (!keyword) return allLeagues
+    return allLeagues.filter((league) => league.league.toLowerCase().includes(keyword))
+  }, [allLeagues, searchText])
+
+  // Reset range-selection anchor when the visible list changes
+  useEffect(() => {
+    setLastSelectedIndex(null)
+    setCurrentSearchIndex(0)
+  }, [searchText])
 
   const handleSelectLeague = (
     event: React.MouseEvent | { ctrlKey?: boolean; shiftKey?: boolean; metaKey?: boolean },
@@ -50,7 +57,15 @@ const ListLeague_Add = () => {
   }
 
   const handleAddClick = () => {
-    const dataLeagueFilter = leagues
+    if (!context || isAllLeagueChecked) return
+    const { filterType } = context.filterType
+    const {
+      listBlockLeagueTable,
+      setListBlockLeagueTable,
+      listAllowLeagueTable,
+      setListAllowLeagueTable
+    } = context.tableData
+    const dataLeagueFilter = allLeagues
       .filter((league) => selectedLeagues.includes(league.id))
       .map((league) => ({
         id: uuidv4(),
@@ -64,6 +79,15 @@ const ListLeague_Add = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Don't hijack typing inside inputs (e.g. the search box)
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      )
+        return
+      if (event.ctrlKey || event.metaKey || event.altKey) return
+
       const key = event.key.toLowerCase()
       if (key.length !== 1 || !/^[a-z0-9]$/.test(key)) return
 
@@ -115,6 +139,8 @@ const ListLeague_Add = () => {
     }
   }, [leagues, lastSelectedIndex, searchBuffer, currentSearchIndex])
 
+  if (!context) return null
+
   return (
     <div className="bg-layout-color">
       <div className="mb-4">
@@ -137,6 +163,8 @@ const ListLeague_Add = () => {
           <input
             type="text"
             placeholder={t('main:search')}
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             className="w-full pl-10 pr-3 py-2 bg-white border border-border-default rounded text-sm focus:outline-none focus:border-green-500 placeholder-gray-400"
           />
         </div>
@@ -154,7 +182,7 @@ const ListLeague_Add = () => {
                   className={`mx-[1px] text-text-default pl-2 py-2 text-sm cursor-pointer border-b border-border-default last:border-b-0 ${
                     isSelected
                       ? getThemeClass('bg') + ' text-white'
-                      : ' hover:text-white hover:bg-brand-color'
+                      : ' hover:text-white hover:bg-green-color'
                   }`}
                   onClick={(event) => handleSelectLeague(event, league.id, index)}
                 >
@@ -164,10 +192,10 @@ const ListLeague_Add = () => {
             })}
         </div>
       </div>
-
       <div className="mt-2">
         <Button
           onClick={handleAddClick}
+          disabled={isAllLeagueChecked}
           className="w-full p-2 px-4  text-white font-medium rounded transition-colors duration-200 flex items-center justify-center gap-2"
         >
           <span className="text-lg">+</span>

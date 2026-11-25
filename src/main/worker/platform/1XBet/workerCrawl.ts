@@ -7,7 +7,7 @@ import dataCrawlByPlatformSchema from '@db/schema/dataCrawlByPlatform'
 import { SettingSchemaType } from '@db/schema/setting'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 
-import { GAME_TYPES } from '@shared/common/constants'
+import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
 import { AccountType } from '@shared/common/types'
 import {
   OPTIONS_PROXY,
@@ -26,6 +26,12 @@ import {
   updateAccountAndNotify
 } from '@/worker/lib/exitAccountWithLog'
 import { fetchJsonWithTimeoutRetry } from '@/worker/lib/fetchWithTimeoutRetry'
+import {
+  getLeagueFilterBlockMessage,
+  isCrawlCycleCancelled,
+  startCrawlCycle,
+  watchLeagueFilterChange
+} from '@/worker/lib/filterRecordsByMarket'
 import { findActiveAccount } from '@/worker/lib/findActiveAccount'
 import { findStandardTeam } from '@/worker/lib/findStandardTeam'
 import { formatName } from '@/worker/lib/formatName'
@@ -76,6 +82,11 @@ let gameType: string | null = null
 const port = parentPort
 if (!port) throw new Error('IllegalState')
 
+watchLeagueFilterChange(() => {
+  clearTable(TABLE_NAME)
+  port.postMessage({ type: 'CrawlDone', platformName: PLATFORM['1XBET'] })
+})
+
 port.on('message', async (action: string) => {
   if (action === 'Start') {
     try {
@@ -102,8 +113,9 @@ const handleCrawlData = async () => {
       continue
     }
 
+    startCrawlCycle()
     await fnCrawlData(account)
-    await setTimeout(4000)
+    if (!isCrawlCycleCancelled()) await setTimeout(4000)
   }
 }
 
@@ -176,7 +188,22 @@ const fnCrawlData = async (account: AccountType) => {
     currency
   })
 
-  if (!isAccountActive(account.id)) return
+  if (!isAccountActive(account.id) || isCrawlCycleCancelled()) return
+
+  const leagueFilterBlockMessage = getLeagueFilterBlockMessage([MARKET_TYPES.MAIN])
+  if (leagueFilterBlockMessage) {
+    await accountLogToFile(
+      account.platformName,
+      account.loginID,
+      leagueFilterBlockMessage,
+      'Program'
+    )
+    updateAccountAndNotify(port, account.id, { textLog: leagueFilterBlockMessage })
+    clearTable(TABLE_NAME)
+    port.postMessage({ type: 'CrawlDone', platformName: PLATFORM['1XBET'] })
+    return
+  }
+
   updateAccountAndNotify(port, account.id, { textLog: `Get Soccer ${gameType}...` })
 
   try {
@@ -223,6 +250,8 @@ const fnCrawlData = async (account: AccountType) => {
     let consecutiveSkips = 0
 
     for (const [gameIndex, game] of games.entries()) {
+      if (isCrawlCycleCancelled()) return
+
       const timeGameStart = new Date().getTime()
 
       const currentSettings = Setting.findAll() as SettingSchemaType[]
@@ -359,6 +388,8 @@ const fnCrawlData = async (account: AccountType) => {
           const altLineId = sideA.groupId
 
           records.push({
+            market: MARKET_TYPES.MAIN,
+
             gameType,
             platform: PLATFORM['1XBET'],
             idLeague: game.LI,
@@ -393,7 +424,9 @@ const fnCrawlData = async (account: AccountType) => {
             HDP: convertHdpPoint(hdp_point)
           })
 
-          insertRecords(records, IXBet)
+          insertRecords(records, IXBet, (textLog) =>
+            updateAccountAndNotify(port, account.id, { textLog })
+          )
         })
       }
 

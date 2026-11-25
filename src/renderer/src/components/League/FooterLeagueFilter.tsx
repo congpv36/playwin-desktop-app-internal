@@ -11,13 +11,10 @@ const FooterLeagueFilter = () => {
   if (!context) return null
 
   const { filterType } = context.filterType
-  const { blockMajorLeague, allowMajorLeague } = context.actionCheckBoxMajorLeague
+  const { betTypeConfig } = context.betType
+  const isAllowBetTypeEmpty = !Object.values(betTypeConfig.Allow).some(Boolean)
 
   const { setEnableEditLeagueFilter } = context.editLeagueFilter
-  const { listAllowLeagueTable, listBlockLeagueTable } = context.tableData as {
-    listAllowLeagueTable: { id: string | number; league: string }[]
-    listBlockLeagueTable: { id: string | number; league: string }[]
-  }
 
   const [showAlertMsg, setShowAlertMsg] = useState(false)
 
@@ -38,7 +35,7 @@ const FooterLeagueFilter = () => {
         {t('main:league_name_matching_example_2')}
       </p>
       <div className="text-end pb-4 flex justify-between  whitespace-nowrap">
-        {filterType == 'Allow' && listAllowLeagueTable.length < 1 && allowMajorLeague == 0 ? (
+        {filterType == 'Allow' && isAllowBetTypeEmpty ? (
           <div className="text-red-color font-semibold ">{t('main:all_leagues_blocked')}</div>
         ) : (
           <div></div>

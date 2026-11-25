@@ -1,7 +1,9 @@
 import Model from '@db/model'
 
-export const insertRecords = (records, Model: Model) => {
-  for (const record of records) {
+import { FilterLogFn, filterRecordsByMarket } from '@/worker/lib/filterRecordsByMarket'
+
+export const insertRecords = (records, Model: Model, onLog?: FilterLogFn) => {
+  for (const record of filterRecordsByMarket(records, onLog)) {
     Model.insertMany([record])
   }
   records.length = 0

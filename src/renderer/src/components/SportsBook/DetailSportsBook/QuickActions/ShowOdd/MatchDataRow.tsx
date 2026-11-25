@@ -1,6 +1,6 @@
 import { memo } from 'react'
 
-import { GAME_TYPES } from '@shared/common/constants'
+import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
 
 import { MarketBox } from './MarketBox'
 import { MatchLine, MockAccountInfo, OddCell, OddModalInfo } from './types'
@@ -85,81 +85,91 @@ export const MatchDataRow = memo(function MatchDataRow({
       </div>
 
       <div className="w-[780px] shrink-0 flex flex-col">
-        {markets.map(({ mi, match, firstHalf }) => (
-          <div
-            key={mi}
-            className="grid grid-cols-[300px_120px_120px_120px_120px]"
-            style={{ height: MATCH_LINE_HEIGHT }}
-          >
-            <div className="pl-4 border-r flex flex-col justify-center">
-              <div
-                className={`${match.hdp.hdp_point < 0 ? 'text-orange-color' : 'text-blue-color'} font-medium`}
-              >
-                {home}
+        {markets.map(({ mi, market, match, firstHalf }) => {
+          const marketSuffix = market && market !== MARKET_TYPES.MAIN ? ` (${market})` : ''
+          return (
+            <div
+              key={mi}
+              className="grid grid-cols-[300px_120px_120px_120px_120px]"
+              style={{ height: MATCH_LINE_HEIGHT }}
+            >
+              <div className="pl-4 border-r flex flex-col justify-center">
+                <div className="flex justify-between">
+                  <div
+                    className={`${match.hdp.hdp_point < 0 ? 'text-orange-color' : 'text-blue-color'} font-medium`}
+                  >
+                    {home}
+                  </div>
+                  <div className="mr-3 font-medium text-xs text-red-900">{marketSuffix}</div>
+                </div>
+
+                <div className="flex justify-between">
+                  <div
+                    className={`${match.hdp.hdp_point > 0 ? 'text-orange-color' : 'text-blue-color'} mt-2 font-medium`}
+                  >
+                    {away}
+                  </div>
+                  <div className="mr-3 font-medium text-xs text-red-900">{marketSuffix}</div>
+                </div>
               </div>
-              <div
-                className={`${match.hdp.hdp_point > 0 ? 'text-orange-color' : 'text-blue-color'} mt-2 font-medium`}
-              >
-                {away}
-              </div>
-            </div>
 
-            <div className="p-2">
-              <MarketBox
-                homeOdd={match.hdp.homeOdd}
-                line={match.hdp.line}
-                awayOdd={match.hdp.awayOdd}
-                hdp_point={match.hdp.hdp_point}
-                changedHome={ck(mi, 'hdp_homeOdd')}
-                changedAway={ck(mi, 'hdp_awayOdd')}
-                onHomeClick={mk('HDP', 'Match', 'Home', match.hdp)}
-                onAwayClick={mk('HDP', 'Match', 'Away', match.hdp)}
-              />
-            </div>
-
-            <div className="p-2">
-              <MarketBox
-                homeOdd={match.ou.homeOdd}
-                line={match.ou.line}
-                awayOdd={match.ou.awayOdd}
-                isOu
-                changedHome={ck(mi, 'ou_homeOdd')}
-                changedAway={ck(mi, 'ou_awayOdd')}
-                onHomeClick={mk('OU', 'Match', 'Over', match.ou)}
-                onAwayClick={mk('OU', 'Match', 'Under', match.ou)}
-              />
-            </div>
-
-            <div className="p-2">
-              {firstHalf?.hdp && (
+              <div className="p-2">
                 <MarketBox
-                  homeOdd={firstHalf.hdp.homeOdd}
-                  line={firstHalf.hdp.line}
-                  awayOdd={firstHalf.hdp.awayOdd}
-                  changedHome={false}
-                  changedAway={false}
-                  onHomeClick={mk('HDP', '1st Half', 'Home', firstHalf.hdp)}
-                  onAwayClick={mk('HDP', '1st Half', 'Away', firstHalf.hdp)}
+                  homeOdd={match.hdp.homeOdd}
+                  line={match.hdp.line}
+                  awayOdd={match.hdp.awayOdd}
+                  hdp_point={match.hdp.hdp_point}
+                  changedHome={ck(mi, 'hdp_homeOdd')}
+                  changedAway={ck(mi, 'hdp_awayOdd')}
+                  onHomeClick={mk('HDP', 'Match', 'Home', match.hdp)}
+                  onAwayClick={mk('HDP', 'Match', 'Away', match.hdp)}
                 />
-              )}
-            </div>
+              </div>
 
-            <div className="p-2">
-              {firstHalf?.ou && (
+              <div className="p-2">
                 <MarketBox
-                  homeOdd={firstHalf.ou.homeOdd}
-                  line={firstHalf.ou.line}
-                  awayOdd={firstHalf.ou.awayOdd}
+                  homeOdd={match.ou.homeOdd}
+                  line={match.ou.line}
+                  awayOdd={match.ou.awayOdd}
                   isOu
-                  changedHome={false}
-                  changedAway={false}
-                  onHomeClick={mk('OU', '1st Half', 'Over', firstHalf.ou)}
-                  onAwayClick={mk('OU', '1st Half', 'Under', firstHalf.ou)}
+                  changedHome={ck(mi, 'ou_homeOdd')}
+                  changedAway={ck(mi, 'ou_awayOdd')}
+                  onHomeClick={mk('OU', 'Match', 'Over', match.ou)}
+                  onAwayClick={mk('OU', 'Match', 'Under', match.ou)}
                 />
-              )}
+              </div>
+
+              <div className="p-2">
+                {firstHalf?.hdp && (
+                  <MarketBox
+                    homeOdd={firstHalf.hdp.homeOdd}
+                    line={firstHalf.hdp.line}
+                    awayOdd={firstHalf.hdp.awayOdd}
+                    changedHome={false}
+                    changedAway={false}
+                    onHomeClick={mk('HDP', '1st Half', 'Home', firstHalf.hdp)}
+                    onAwayClick={mk('HDP', '1st Half', 'Away', firstHalf.hdp)}
+                  />
+                )}
+              </div>
+
+              <div className="p-2">
+                {firstHalf?.ou && (
+                  <MarketBox
+                    homeOdd={firstHalf.ou.homeOdd}
+                    line={firstHalf.ou.line}
+                    awayOdd={firstHalf.ou.awayOdd}
+                    isOu
+                    changedHome={false}
+                    changedAway={false}
+                    onHomeClick={mk('OU', '1st Half', 'Over', firstHalf.ou)}
+                    onAwayClick={mk('OU', '1st Half', 'Under', firstHalf.ou)}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

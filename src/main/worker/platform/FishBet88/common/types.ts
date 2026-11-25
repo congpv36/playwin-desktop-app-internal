@@ -6,6 +6,14 @@ export type ApiResponse_FishBet88<T> = {
   Message: string | null
 }
 
+export type SystemStatusResult_FishBet88 = {
+  Status: number
+  StartTime: string | null
+  EndTime: string | null
+  Announcement: string | null
+  UpdatedTime: string | null
+}
+
 export type LoginModelResult_FishBet88 = {
   Token: string
 }

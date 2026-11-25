@@ -165,6 +165,14 @@ export const GAME_TYPES = {
   NONE: 'None'
 }
 
+export const MARKET_TYPES = {
+  MAIN: 'Main',
+  BOOKING: 'Booking',
+  SPECIFIC_15_MINS: 'Specific 15 Mins'
+} as const
+
+export type MarketType = (typeof MARKET_TYPES)[keyof typeof MARKET_TYPES]
+
 export const SPREAD = 'SPREAD'
 export const TOTAL = 'TOTAL'
 export const OVER = 'Over'

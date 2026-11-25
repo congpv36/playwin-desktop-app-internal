@@ -56,6 +56,16 @@ export const loginDafaBet = async (account: AccountType): Promise<LoginResult_Da
       'Program'
     )
 
+    if (/<TITLE>\s*Access Denied\s*<\/TITLE>/i.test(raw) || /errors\.edgesuite\.net/i.test(raw)) {
+      const decoded = raw.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+      const reference = decoded.match(/Reference\s*#\s*([0-9a-f.]+)/i)?.[1]
+      return {
+        code: 1,
+        message: `Access Denied (HTTP ${res.status}) - Blocked by Akamai WAF, IP/proxy may be blocked. Reference #${reference ?? 'unknown'}`,
+        cookie: ''
+      }
+    }
+
     let resData: AuthenticateResponse_DafaBet | null = null
     try {
       resData = JSON.parse(raw) as AuthenticateResponse_DafaBet
