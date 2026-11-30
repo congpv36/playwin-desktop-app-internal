@@ -179,11 +179,18 @@ class Model {
   insertMany(records: RecordData[]): void {
     if (!records.length) return
 
-    const firstRecord = records[0]
-    const keys = Object.keys(firstRecord).join(', ')
-    const placeholder = '(?' + ',?'.repeat(Object.keys(firstRecord).length - 1) + ')'
+    const tableColumns = new Set(
+      (db.prepare(`PRAGMA table_info(${this.tableName})`).all() as { name: string }[]).map(
+        (column) => column.name
+      )
+    )
+    const columns = Object.keys(records[0]).filter((key) => tableColumns.has(key))
+    if (!columns.length) return
+
+    const keys = columns.join(', ')
+    const placeholder = '(?' + ',?'.repeat(columns.length - 1) + ')'
     const allPlaceholders = new Array(records.length).fill(placeholder).join(', ')
-    const values = records.flatMap((record) => Object.values(record))
+    const values = records.flatMap((record) => columns.map((column) => record[column] ?? null))
 
     db.transaction(() => {
       db.prepare(`INSERT INTO ${this.tableName} (${keys}) VALUES ${allPlaceholders}`).run(...values)

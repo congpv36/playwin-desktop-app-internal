@@ -27,11 +27,15 @@ type SyncConfig<T, R = T> = {
 const syncIfEmpty = <T, R = T>({ data, model, transform }: SyncConfig<T, R>) => {
   if (!data || data.length === 0) return
 
-  const existed = model.findAll()
-  if (existed.length > 0) return
+  try {
+    const existed = model.findAll()
+    if (existed.length > 0) return
 
-  const insertData = transform ? data.map(transform) : (data as unknown as R[])
-  model.insertMany(insertData)
+    const insertData = transform ? data.map(transform) : (data as unknown as R[])
+    model.insertMany(insertData)
+  } catch (error) {
+    console.error('HandleUserSettingsSync syncIfEmpty error:', error)
+  }
 }
 
 export const handleUserSettingsSync = async (accessToken: string) => {
