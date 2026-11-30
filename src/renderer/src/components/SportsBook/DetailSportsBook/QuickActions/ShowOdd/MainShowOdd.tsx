@@ -130,6 +130,7 @@ export default function MainShowOdd({ sportsBook: _sportsBook }: { sportsBook: S
         setData([])
         return
       }
+      setAccountsLoaded(false)
 
       setData(result.data as LeagueEntry[])
 

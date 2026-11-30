@@ -54,8 +54,7 @@ const accountSchema = `
         host TEXT,
         socketUrl TEXT,
         parent_id TEXT,
-        uid TEXT,
-        ltype TEXT
+        uid TEXT
       `
 
 export default accountSchema

@@ -12,12 +12,6 @@ export const GAME_TYPE_R_TYPE = {
   [GAME_TYPES.RUNNING]: 'rrnou'
 }
 
-export const GAME_TYPE_BOOKING_R_TYPE = {
-  [GAME_TYPES.EARLY]: 'rn',
-  [GAME_TYPES.TODAY]: 'rn',
-  [GAME_TYPES.RUNNING]: 'rrn'
-}
-
 export const GAME_TYPE_FILTER = {
   [GAME_TYPES.EARLY]: 'FT',
   [GAME_TYPES.TODAY]: 'FT', //FT   OU|MIX

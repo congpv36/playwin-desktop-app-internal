@@ -6,19 +6,13 @@ import { Account, clearTable, createModel, Setting } from '@db/model'
 import dataCrawlByPlatformSchema from '@db/schema/dataCrawlByPlatform'
 import { SettingSchemaType } from '@db/schema/setting'
 
-import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
+import { GAME_TYPES } from '@shared/common/constants'
 import { AccountType, NameTeamType } from '@shared/common/types'
 import { STATUS_ACCOUNT, STATUS_LOGIN } from '@shared/main/constants'
 
 import { accountLogToFile } from '@/worker/lib/accountLogToFile'
 import { isAccountActive } from '@/worker/lib/checkAccount'
 import { logAndNotify } from '@/worker/lib/exitAccountWithLog'
-import {
-  getLeagueFilterBlockMessage,
-  isCrawlCycleCancelled,
-  startCrawlCycle,
-  watchLeagueFilterChange
-} from '@/worker/lib/filterRecordsByMarket'
 import { findActiveAccount } from '@/worker/lib/findActiveAccount'
 import { findStandardTeam } from '@/worker/lib/findStandardTeam'
 import { formatName } from '@/worker/lib/formatName'
@@ -45,11 +39,6 @@ import { PLATFORM } from '@/worker/platform/platform.config'
 
 const port = parentPort
 if (!port) throw new Error('IllegalState')
-
-watchLeagueFilterChange(() => {
-  clearTable(PLATFORM.FISHBET88)
-  port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.FISHBET88 })
-})
 
 /** The website polls GetBalance every 10s; keep doing it while a long crawl is running. */
 const KEEP_ALIVE_INTERVAL_MS = 10_000
@@ -81,9 +70,8 @@ const handleCrawlData = async () => {
       continue
     }
 
-    startCrawlCycle()
     await fnCrawlData(account)
-    if (!isCrawlCycleCancelled()) await setTimeout(CRAWL_INTERVAL_MS)
+    await setTimeout(CRAWL_INTERVAL_MS)
   }
 }
 
@@ -108,7 +96,7 @@ const logProgram = (account: AccountType, message: string) =>
   accountLogToFile(account.platformName, account.loginID, message, 'Program')
 
 const isCrawlCancelled = async (account: AccountType, gameType: string) => {
-  if (!isAccountActive(account.id) || isCrawlCycleCancelled()) return true
+  if (!isAccountActive(account.id)) return true
 
   const currentGameType = (Setting.findAll() as SettingSchemaType[])[0]?.gameType
   if (currentGameType === gameType) return false
@@ -148,12 +136,6 @@ const fnCrawlData = async (account: AccountType) => {
   }
 
   if (!(await keepAlive(account, true))) return
-
-  const leagueFilterBlockMessage = getLeagueFilterBlockMessage([MARKET_TYPES.MAIN])
-  if (leagueFilterBlockMessage) {
-    await finishWithMessage(account, leagueFilterBlockMessage)
-    return
-  }
 
   const marketId = MARKET_ID_FISHBET88[gameType]
   if (marketId === undefined) {
@@ -292,8 +274,6 @@ const buildBase = (row: OddsRow_FishBet88, gameType: string) => {
   const isRunning = gameType === GAME_TYPES.RUNNING
 
   return {
-    market: MARKET_TYPES.MAIN,
-
     gameType,
     platform: PLATFORM.FISHBET88,
     idLeague: row.LeagueID,
@@ -335,9 +315,7 @@ const handleData = async (
 
   clearTable(PLATFORM.FISHBET88)
   if (recordsCount) {
-    insertRecords(records, createModel(PLATFORM.FISHBET88, dataCrawlByPlatformSchema), (message) =>
-      notifyProgress(account, message)
-    )
+    insertRecords(records, createModel(PLATFORM.FISHBET88, dataCrawlByPlatformSchema))
   }
   notifyCrawlDone()
 

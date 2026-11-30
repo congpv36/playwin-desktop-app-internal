@@ -8,7 +8,7 @@ import { SettingSchemaType } from '@db/schema/setting'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import fetch, { RequestInit } from 'node-fetch'
 
-import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
+import { GAME_TYPES } from '@shared/common/constants'
 import { AccountType } from '@shared/common/types'
 import { OPTIONS_PROXY, STATUS_ACCOUNT, STATUS_LOGIN } from '@shared/main/constants'
 
@@ -16,12 +16,6 @@ import { accountLogToFile } from '@/worker/lib/accountLogToFile'
 import { isAccountActive } from '@/worker/lib/checkAccount'
 import { convertHdpPoint } from '@/worker/lib/convertHdpPoint'
 import { logAndNotify, logAndTriggerRelogin, logCrawlError } from '@/worker/lib/exitAccountWithLog'
-import {
-  getLeagueFilterBlockMessage,
-  isCrawlCycleCancelled,
-  startCrawlCycle,
-  watchLeagueFilterChange
-} from '@/worker/lib/filterRecordsByMarket'
 import { findActiveAccount } from '@/worker/lib/findActiveAccount'
 import { findStandardTeam } from '@/worker/lib/findStandardTeam'
 import { formatName } from '@/worker/lib/formatName'
@@ -57,11 +51,6 @@ const STRICT_MATCH = { orderID: 1, platformName: PLATFORM.DAFABET }
 const port = parentPort
 if (!port) throw new Error('IllegalState')
 
-watchLeagueFilterChange(() => {
-  clearTable(PLATFORM.DAFABET)
-  port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.DAFABET })
-})
-
 port.on('message', async (action: string) => {
   if (action == 'Start') {
     try {
@@ -86,9 +75,8 @@ const handleCrawlData = async () => {
       continue
     }
 
-    startCrawlCycle()
     await fnCrawlData(account)
-    if (!isCrawlCycleCancelled()) await setTimeout(5000)
+    await setTimeout(5000)
   }
 }
 
@@ -171,10 +159,10 @@ const fetchPreMatchEvents = async (account: AccountType, proxyAgent?: HttpsProxy
   const dateRange = buildEventsDateRange()
   const headers = buildHeadersEvents(account)
 
-  if (!isAccountActive(account.id) || isCrawlCycleCancelled()) return null
+  if (!isAccountActive(account.id)) return null
 
+  const url = buildEventsUrl()
   const body = JSON.stringify(buildEventsPayload(eventPathIdsStr, 1, dateRange))
-  const url = buildEventsUrl(body)
 
   const events = await fetchJson<EventItem_DafaBet[]>(
     url,
@@ -236,20 +224,6 @@ const fnCrawlData = async (account: AccountType) => {
     { fields: { cashBalance, outstanding, givenCredit, credit, currency } }
   )
   if (!balanceUpdated) return
-
-  const leagueFilterBlockMessage = getLeagueFilterBlockMessage([MARKET_TYPES.MAIN])
-  if (leagueFilterBlockMessage) {
-    await accountLogToFile(
-      account.platformName,
-      account.loginID,
-      leagueFilterBlockMessage,
-      'Program'
-    )
-    await notifyProgress(account, leagueFilterBlockMessage)
-    clearTable(PLATFORM.DAFABET)
-    notifyCrawlDone()
-    return
-  }
 
   const proxyAgent = buildProxyAgent(account)
 
@@ -326,8 +300,6 @@ const mapEventToRecords = (event: EventItem_DafaBet, gameType: string) => {
   const isRunning = gameType === GAME_TYPES.RUNNING
 
   const base = {
-    market: MARKET_TYPES.MAIN,
-
     gameType,
     platform: PLATFORM.DAFABET,
     idLeague: league?.id ?? 0,
@@ -382,7 +354,7 @@ const handleData = async ({
   account: AccountType
   gameType: string
 }) => {
-  if (!isAccountActive(account.id) || isCrawlCycleCancelled()) return
+  if (!isAccountActive(account.id)) return
 
   if (!isGameTypeUnchanged(gameType)) {
     await accountLogToFile(
@@ -407,9 +379,7 @@ const handleData = async ({
 
   clearTable(PLATFORM.DAFABET)
   if (recordsCount) {
-    insertRecords(records, createModel(PLATFORM.DAFABET, dataCrawlByPlatformSchema), (message) =>
-      notifyProgress(account, message)
-    )
+    insertRecords(records, createModel(PLATFORM.DAFABET, dataCrawlByPlatformSchema))
   }
   notifyCrawlDone()
 

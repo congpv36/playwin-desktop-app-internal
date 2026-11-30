@@ -2,13 +2,12 @@ import zlib from 'zlib'
 
 import fetch from 'node-fetch'
 
-import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
+import { GAME_TYPES } from '@shared/common/constants'
 import { AccountType } from '@shared/common/types'
 import { TYPE_ODD, TYPE_ODD_DETAIL } from '@shared/main/constants'
 
 import { checkGameType } from '@/worker/lib/checkGameType'
 import { logAndNotify } from '@/worker/lib/exitAccountWithLog'
-import { filterRecordsByMarket, isCrawlCycleCancelled } from '@/worker/lib/filterRecordsByMarket'
 import { findStandardTeam } from '@/worker/lib/findStandardTeam'
 import { PLATFORM } from '@/worker/platform/platform.config'
 import {
@@ -101,45 +100,6 @@ export async function fetchJsonWithDecompress(url: string, account: AccountType,
   }
 }
 
-const BOOKING_LEAGUE_REGEX = /\s*-\s*BOOKINGS?\s*$/i
-const BOOKING_TEAM_REGEX = /\s*\(?\s*Total Bookings?\s*\)?\s*$/i
-const FIRST_BOOKING_TEAM_REGEX = /\s*1st\s+Bookings?\s*$/i
-
-function resolveNames(nameLeague: string, nameHome: string, nameAway: string) {
-  const isBooking = BOOKING_LEAGUE_REGEX.test(nameLeague)
-  if (
-    isBooking &&
-    (FIRST_BOOKING_TEAM_REGEX.test(nameHome) || FIRST_BOOKING_TEAM_REGEX.test(nameAway))
-  )
-    return null
-
-  const baseLeagueName = isBooking
-    ? nameLeague.replace(BOOKING_LEAGUE_REGEX, '').trim()
-    : nameLeague
-  const removeTeamSuffix = (name: string): string =>
-    isBooking ? name.replace(BOOKING_TEAM_REGEX, '').trim() : name.trim()
-  const baseHomeName = removeTeamSuffix(nameHome)
-  const baseAwayName = removeTeamSuffix(nameAway)
-
-  const standardHomeName = findStandardTeam({
-    nameTeam: baseHomeName,
-    nameLeague: baseLeagueName,
-    platform: PLATFORM.WBET
-  })
-  const standardAwayName = findStandardTeam({
-    nameTeam: baseAwayName,
-    nameLeague: baseLeagueName,
-    platform: PLATFORM.WBET
-  })
-
-  return {
-    market: isBooking ? MARKET_TYPES.BOOKING : MARKET_TYPES.MAIN,
-    league: standardHomeName?.league || baseLeagueName,
-    home: standardHomeName?.team || baseHomeName,
-    away: standardAwayName?.team || baseAwayName
-  }
-}
-
 function round(value: number, decimals = 2): number {
   return Number(value.toFixed(decimals))
 }
@@ -156,8 +116,6 @@ export async function handleDataOdds_HDP(
   const timeStart = new Date().getTime()
 
   for (const key in dataOdds_HDP) {
-    if (isCrawlCycleCancelled()) return
-
     if (!checkGameType(PLATFORM.WBET, gameType)) {
       await logAndNotify(port, account, 'GameType changed during crawl, stop processing.')
       return
@@ -198,14 +156,23 @@ export async function handleDataOdds_HDP(
       const nameHome = match ? match[5] : 'Unknown Home Team'
       const nameAway = match ? match[6] : 'Unknown Away Team'
 
-      if (nameLeague?.includes('-') && !BOOKING_LEAGUE_REGEX.test(nameLeague)) continue
+      if (nameLeague?.includes('-')) continue
       if (
         [nameLeague, nameHome, nameAway].some((name) => !name || String(name).includes('Unknown'))
       )
         continue
 
-      const resolved = resolveNames(nameLeague, nameHome, nameAway)
-      if (!resolved) continue
+      const standardHomeName = findStandardTeam({
+        nameTeam: nameHome,
+        nameLeague: nameLeague,
+        platform: PLATFORM.WBET
+      })
+
+      const standardAwayName = findStandardTeam({
+        nameTeam: nameAway,
+        nameLeague: nameLeague,
+        platform: PLATFORM.WBET
+      })
 
       const scoreRaw = GAME_TYPES.RUNNING == gameType ? match[11] : null
       const score = scoreRaw ? scoreRaw.replace(/\s*-\s*/g, '-') : null
@@ -228,10 +195,7 @@ export async function handleDataOdds_HDP(
         hour12: false
       })
 
-      if (!filterRecordsByMarket([{ market: resolved.market }]).length) continue
-
       WBet.create({
-        market: resolved.market,
         gameType,
         date,
         time,
@@ -241,9 +205,9 @@ export async function handleDataOdds_HDP(
         idEvent,
         nameHome,
         nameAway,
-        league: resolved.league,
-        home: resolved.home,
-        away: resolved.away,
+        league: standardHomeName?.league || nameLeague,
+        home: standardHomeName?.team || nameHome,
+        away: standardAwayName?.team || nameAway,
         number: TYPE_ODD_HDP[time_odd],
         score,
         stat,
@@ -275,8 +239,6 @@ export async function handleDataOdds_OU(
   const timeStart = new Date().getTime()
 
   for (const key in dataOdds_OU) {
-    if (isCrawlCycleCancelled()) return
-
     if (!checkGameType(PLATFORM.WBET, gameType)) {
       await logAndNotify(port, account, 'GameType changed during crawl, stop processing.')
       return
@@ -310,14 +272,23 @@ export async function handleDataOdds_OU(
       const nameHome = match ? match[5] : 'Unknown Home Team'
       const nameAway = match ? match[6] : 'Unknown Away Team'
 
-      if (nameLeague?.includes('-') && !BOOKING_LEAGUE_REGEX.test(nameLeague)) continue
+      if (nameLeague?.includes('-')) continue
       if (
         [nameLeague, nameHome, nameAway].some((name) => !name || String(name).includes('Unknown'))
       )
         continue
 
-      const resolved = resolveNames(nameLeague, nameHome, nameAway)
-      if (!resolved) continue
+      const standardHomeName = findStandardTeam({
+        nameTeam: nameHome,
+        nameLeague: nameLeague,
+        platform: PLATFORM.WBET
+      })
+
+      const standardAwayName = findStandardTeam({
+        nameTeam: nameAway,
+        nameLeague: nameLeague,
+        platform: PLATFORM.WBET
+      })
 
       const scoreRaw = GAME_TYPES.RUNNING == gameType ? match[11] : null
       const score = scoreRaw ? scoreRaw.replace(/\s*-\s*/g, '-') : null
@@ -340,10 +311,7 @@ export async function handleDataOdds_OU(
         hour12: false
       })
 
-      if (!filterRecordsByMarket([{ market: resolved.market }]).length) continue
-
       WBet.create({
-        market: resolved.market,
         gameType,
         date,
         time,
@@ -353,9 +321,9 @@ export async function handleDataOdds_OU(
         idEvent,
         nameHome,
         nameAway,
-        league: resolved.league,
-        home: resolved.home,
-        away: resolved.away,
+        league: standardHomeName?.league || nameLeague,
+        home: standardHomeName?.team || nameHome,
+        away: standardAwayName?.team || nameAway,
         number: TYPE_ODD_OU[time_odd],
         score,
         stat,

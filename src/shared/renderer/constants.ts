@@ -55,8 +55,7 @@ export const EMPTY_ACCOUNT: AccountType = {
   host: '',
   socketUrl: '',
   parent_id: null,
-  uid: '',
-  ltype: null
+  uid: ''
 }
 
 export const VALUE_DEFAULT_ODDS_SETTING = {

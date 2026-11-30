@@ -7,19 +7,13 @@ import dataCrawlByPlatformSchema from '@db/schema/dataCrawlByPlatform'
 import { SettingSchemaType } from '@db/schema/setting'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 
-import { GAME_TYPES, MARKET_TYPES } from '@shared/common/constants'
+import { GAME_TYPES } from '@shared/common/constants'
 import { AccountType } from '@shared/common/types'
 import { OPTIONS_PROXY, STATUS_ACCOUNT, STATUS_LOGIN } from '@shared/main/constants'
 
 import { accountLogToFile } from '@/worker/lib/accountLogToFile'
 import { isAccountActive } from '@/worker/lib/checkAccount'
 import { logAndNotify, logCrawlError } from '@/worker/lib/exitAccountWithLog'
-import {
-  getLeagueFilterBlockMessage,
-  isCrawlCycleCancelled,
-  startCrawlCycle,
-  watchLeagueFilterChange
-} from '@/worker/lib/filterRecordsByMarket'
 import { isProxyConfigValid } from '@/worker/lib/isProxyConfigValid'
 import { systemLogToFile } from '@/worker/lib/systemLogToFile'
 import { PLATFORM } from '@/worker/platform/platform.config'
@@ -38,11 +32,6 @@ let gameType: string | null = null
 
 const port = parentPort
 if (!port) throw new Error('IllegalState')
-
-watchLeagueFilterChange(() => {
-  clearTable(PLATFORM.WBET)
-  port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.WBET })
-})
 
 port.on('message', async (action: string) => {
   if (action === 'Start') {
@@ -70,9 +59,8 @@ const handleCrawlData = async () => {
       continue
     }
 
-    startCrawlCycle()
     await fnCrawlData(account)
-    if (!isCrawlCycleCancelled()) await setTimeout(5000)
+    await setTimeout(5000)
   }
 }
 
@@ -143,17 +131,6 @@ const fnCrawlData = async (account: AccountType) => {
         currency
       }
     })
-
-    const leagueFilterBlockMessage = getLeagueFilterBlockMessage([
-      MARKET_TYPES.MAIN,
-      MARKET_TYPES.BOOKING
-    ])
-    if (leagueFilterBlockMessage) {
-      await logAndNotify(port, account, leagueFilterBlockMessage)
-      clearTable(PLATFORM.WBET)
-      port.postMessage({ type: 'CrawlDone', platformName: PLATFORM.WBET })
-      return
-    }
 
     const dataMarket = await fetchJsonWithDecompress(
       buildPlatformUrl_WBet(account, 'UX_MARKET'),
@@ -242,8 +219,6 @@ const handleData = async ({ dataMarket, account, proxyAgent }) => {
 
       return
     }
-
-    if (isCrawlCycleCancelled()) return
 
     const dataOdds_HDP = dataOdds[KEY_UX_MATCH_ODDS.HDP]
     const dataOdds_OU = dataOdds[KEY_UX_MATCH_ODDS.OU]
