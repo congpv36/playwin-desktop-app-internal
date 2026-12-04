@@ -125,6 +125,54 @@ export const normalizeEvents = (events: any): any[] => {
   return []
 }
 
+const SUB_LINE_KEYS = { A_SUB: 'A_sub_', B_SUB: 'B_sub_', C_SUB: 'C_sub_' }
+
+const isEmptyValue = (v: any) => v === undefined || v === null || v === ''
+
+const assignField = (target: Record<string, any>, key: string, value: any) => {
+  if (typeof value === 'object' && value !== null) return
+  if (isEmptyValue(target[key]) || !isEmptyValue(value)) target[key] = value
+}
+
+const flattenLine = (target: Record<string, any>, line: any, prefix: string) => {
+  if (!line || typeof line !== 'object') return
+
+  for (const [key, value] of Object.entries(line)) {
+    if (key === 'PLAYS' || key in SUB_LINE_KEYS) continue
+    assignField(target, `${prefix}${key}`, value)
+  }
+
+  for (const market of Object.values(line.PLAYS ?? {})) {
+    if (!market || typeof market !== 'object') continue
+    for (const [key, value] of Object.entries(market as Record<string, any>)) {
+      assignField(target, `${prefix}${key}`, value)
+    }
+  }
+}
+
+export const flattenGameJson_SingBet = (game: any) => {
+  const flat: Record<string, any> = {}
+  flattenLine(flat, game, '')
+
+  for (const [subKey, prefix] of Object.entries(SUB_LINE_KEYS)) {
+    flattenLine(flat, game?.[subKey], prefix)
+  }
+
+  return flat
+}
+
+export const parseGameList_SingBet = (text: string): any[] => {
+  const trimmed = text.trim()
+
+  if (trimmed.startsWith('{')) {
+    const json = JSON.parse(trimmed)
+    const games = Object.values(json?.response ?? {})
+    return games.map((game) => ({ game: flattenGameJson_SingBet(game) }))
+  }
+
+  return normalizeEvents(convertXmlStringToJson(trimmed)?.ec)
+}
+
 export const fetchOptions = (account: AccountType, proxyAgent?: any) => ({
   method: 'POST',
   headers: {
