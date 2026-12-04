@@ -23,6 +23,7 @@ import handleContraList from '@/worker/lib/handleContraList'
 import handleFailedBetList from '@/worker/lib/handleFailedBetList'
 import handleSuccessList from '@/worker/lib/handleSuccessList'
 import { handleSwitchAccount } from '@/worker/lib/handleSwitchAccount'
+import { openSiteInBrowser } from '@/worker/lib/openSiteInBrowser'
 import { sendAccountUpdate } from '@/worker/lib/sendAccountUpdate'
 import { sendCount } from '@/worker/lib/sendCount'
 import { systemLogToFile } from '@/worker/lib/systemLogToFile'
@@ -160,6 +161,17 @@ function attachLoginWorkerEvents(
       case 'RateLimitCleared':
         rateLimitWaitingLoginWorkers.delete(account.id)
         mainWindow.webContents.send('Ps3838RateLimitCleared', { accountId: data.accountId })
+        break
+
+      case 'RequireSiteBrowser':
+        openSiteInBrowser(data)
+          .then((result) => worker.postMessage({ type: 'SubmitSiteBrowser', result }))
+          .catch((error) =>
+            worker.postMessage({
+              type: 'SubmitSiteBrowser',
+              error: error instanceof Error ? error.message : String(error)
+            })
+          )
         break
     }
   })
